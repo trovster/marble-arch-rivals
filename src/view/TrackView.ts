@@ -1,5 +1,5 @@
 import { DoubleSide, Group, Mesh, MeshLambertMaterial } from 'three'
-import type { Track } from '../sim/Track.ts'
+import { type Track,stations } from '../sim/Track.ts'
 import { Mesher, ring, type Point } from './Mesher.ts'
 
 export function point(t:Track,s:number,d:number,h=0):Point{
@@ -9,8 +9,9 @@ export function point(t:Track,s:number,d:number,h=0):Point{
 
 export function buildTrack(t:Track){
   const root=new Group(), road=new Mesher()
-  for(let i=0;i<t.length*100;i+=4){
-    const p=(d:number,h=0)=>point(t,i/100,d,h), q=(d:number,h=0)=>point(t,(i+4)/100,d,h)
+  const at=stations(t)
+  for(let i=1;i<at.length;i++){
+    const p=(d:number,h=0)=>point(t,at[i-1],d,h), q=(d:number,h=0)=>point(t,at[i],d,h)
     road.quad(p(-.2),p(.2),q(.2),q(-.2),'#48526a')
     for(const d of [-.2,.2])road.quad(p(d),q(d),q(d,.045),p(d,.045),'#e3e0cb')
   }

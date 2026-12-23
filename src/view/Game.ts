@@ -13,7 +13,7 @@ export class Game {
     renderer.setClearColor(0xa8201a)
     const light=new DirectionalLight(0xffedcb,2.5)
     light.position.set(-.8,1,-.5)
-    const name=options.get('track')==='tyburn-drop'?'Tyburn Drop':'Park Lane'
+    const name=Object.keys(TRACKS).find(n=>n.toLowerCase().replaceAll(' ','-')===options.get('track'))??'Park Lane'
     const t=new Track(TRACKS[name])
     scene.add(buildTrack(t),new HemisphereLight(0xffffff,0xb7bed7,1.6),light)
     const field=Number(options.get('marbles'))||12
