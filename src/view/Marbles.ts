@@ -1,16 +1,27 @@
-import { Color,InstancedBufferAttribute,InstancedMesh,Matrix4,Quaternion,ShaderMaterial,SphereGeometry,Vector3 } from 'three'
-import {marbles} from '../marbles.ts'
-import {REAL} from '../sim/Track.ts'
-import type {Ball} from '../sim/Physics.ts'
+import {
+  Color,
+  InstancedBufferAttribute,
+  InstancedMesh,
+  Matrix4,
+  Quaternion,
+  ShaderMaterial,
+  SphereGeometry,
+  Vector3,
+} from 'three'
+import { marbles } from '../marbles.ts'
+import { REAL } from '../sim/Track.ts'
+import type { Ball } from '../sim/Physics.ts'
 
 // The spherical boundary is in object space. The eye ray bends there, then crosses
 // three thin, curved vanes suspended inside the glass. No second scene render.
-const varyings=`
+const varyings = `
 varying vec3 local, normalW, eye, viewLocal;
 varying vec3 a,b,c;
 varying float kind;
 `
-const vertexShader=varyings+`
+const vertexShader =
+  varyings +
+  `
 attribute vec3 bodyColour, stripe, trim;
 attribute float styleId;
 void main(){
@@ -23,7 +34,9 @@ void main(){
   gl_Position=projectionMatrix*viewMatrix*world;
 }
 `
-const fragmentShader=varyings+`
+const fragmentShader =
+  varyings +
+  `
 float edge(float x,float w){return 1.-smoothstep(w-.012,w+.012,abs(x));}
 float hash(vec3 p){return fract(sin(dot(p,vec3(34.,160.,43.)))*32354.13);}
 void main(){
@@ -87,38 +100,39 @@ void main(){
 }
 `
 
-export class Marbles{
-  mesh:InstancedMesh<SphereGeometry,ShaderMaterial>
-  private matrix=new Matrix4()
-  private scale=new Vector3()
-  private axis=new Vector3()
-  private delta=new Quaternion()
-  poses=Array.from({length:18},()=>({prev:new Vector3(),pos:new Vector3(),spin:new Quaternion()}))
-  constructor(detail=24){
-    const g=new SphereGeometry(1,detail,Math.round(detail*.66))
-    this.mesh=new InstancedMesh(g,new ShaderMaterial({vertexShader,fragmentShader,transparent:true}),18)
-    this.mesh.castShadow=true
-    this.mesh.frustumCulled=false
-    this.mesh.renderOrder=1
+export class Marbles {
+  mesh: InstancedMesh<SphereGeometry, ShaderMaterial>
+  private matrix = new Matrix4()
+  private scale = new Vector3()
+  private axis = new Vector3()
+  private delta = new Quaternion()
+  poses = Array.from({ length: 18 }, () => ({ prev: new Vector3(), pos: new Vector3(), spin: new Quaternion() }))
+  constructor(detail = 24) {
+    const g = new SphereGeometry(1, detail, Math.round(detail * 0.66))
+    this.mesh = new InstancedMesh(g, new ShaderMaterial({ vertexShader, fragmentShader, transparent: true }), 18)
+    this.mesh.castShadow = true
+    this.mesh.frustumCulled = false
+    this.mesh.renderOrder = 1
     this.set([0])
   }
-  set(ids:number[]){
-    const g=this.mesh.geometry
-    this.mesh.count=ids.length
-    for(const [index,name] of ['bodyColour','stripe','trim'].entries()){
-      const data=ids.flatMap(id=>new Color(String(marbles[id][index+2])).convertLinearToSRGB().toArray())
-      g.setAttribute(name,new InstancedBufferAttribute(new Float32Array(data),3))
+  set(ids: number[]) {
+    const g = this.mesh.geometry
+    this.mesh.count = ids.length
+    for (const [index, name] of ['bodyColour', 'stripe', 'trim'].entries()) {
+      const data = ids.flatMap((id) => new Color(String(marbles[id][index + 2])).convertLinearToSRGB().toArray())
+      g.setAttribute(name, new InstancedBufferAttribute(new Float32Array(data), 3))
     }
-    g.setAttribute('styleId',new InstancedBufferAttribute(new Float32Array(ids.map(id=>marbles[id][1])),1))
-    this.poses.forEach(p=>p.spin.identity())
+    g.setAttribute('styleId', new InstancedBufferAttribute(new Float32Array(ids.map((id) => marbles[id][1])), 1))
+    this.poses.forEach((p) => p.spin.identity())
   }
-  step(m:Ball){
-    const w=this.axis.set(m.wx,m.wy,m.wz),angle=w.length()/REAL.hz
-    this.poses[m.id].spin.premultiply(this.delta.setFromAxisAngle(w.normalize(),angle))
+  step(m: Ball) {
+    const w = this.axis.set(m.wx, m.wy, m.wz),
+      angle = w.length() / REAL.hz
+    this.poses[m.id].spin.premultiply(this.delta.setFromAxisAngle(w.normalize(), angle))
   }
-  place(id:number,radius=REAL.r){
-    const {pos,spin}=this.poses[id]
-    this.mesh.setMatrixAt(id,this.matrix.compose(pos,spin,this.scale.setScalar(radius)))
-    this.mesh.instanceMatrix.needsUpdate=true
+  place(id: number, radius = REAL.r) {
+    const { pos, spin } = this.poses[id]
+    this.mesh.setMatrixAt(id, this.matrix.compose(pos, spin, this.scale.setScalar(radius)))
+    this.mesh.instanceMatrix.needsUpdate = true
   }
 }

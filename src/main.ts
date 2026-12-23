@@ -7,7 +7,9 @@ if ((navigator as Navigator & { standalone?: boolean }).standalone) {
   const root = document.documentElement
   root.classList.add('standalone')
   const fit = () => {
-    const short = Math.min(screen.width, screen.height), long = Math.max(screen.width, screen.height), w = root.clientWidth
+    const short = Math.min(screen.width, screen.height),
+      long = Math.max(screen.width, screen.height),
+      w = root.clientWidth
     root.style.setProperty('--app-h', w === short ? `${long}px` : w === long ? `${short}px` : '100%')
   }
   new ResizeObserver(fit).observe(root)
@@ -19,16 +21,19 @@ for (const type of ['gesturestart', 'gesturechange']) addEventListener(type, (e)
 const splash = document.getElementById('splash')!
 try {
   await document.fonts.ready
-  await document.fonts.load("italic 900 24px Barlow")
+  await document.fonts.load('italic 900 24px Barlow')
   const { Game } = await import('./view/Game.ts')
   const game = new Game(document.querySelector('#scene')!)
   if (import.meta.env.DEV) Object.assign(window, { game })
   splash.classList.add('done')
 } catch (error) {
-  splash.textContent = /WebGL/.test(String(error)) ? 'Marble Arch Rivals needs WebGL 2. Turn on graphics acceleration, then reload.' : 'Marble Arch Rivals didn\'t finish loading. Check your connection, then reload.'
+  splash.textContent = /WebGL/.test(String(error))
+    ? 'Marble Arch Rivals needs WebGL 2. Turn on graphics acceleration, then reload.'
+    : "Marble Arch Rivals didn't finish loading. Check your connection, then reload."
   splash.setAttribute('role', 'alert')
   console.error(error)
 }
 
 // Offline: sw.js (emitted by the build) precaches the whole game. Needs https or localhost.
-if (import.meta.env.PROD && 'serviceWorker' in navigator) navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`)
+if (import.meta.env.PROD && 'serviceWorker' in navigator)
+  navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`)
