@@ -84,9 +84,6 @@ for (const [name, def] of Object.entries(TRACKS)) {
     }
     assert.deepEqual(a.order, b.order)
     assert.ok(up / down < 0.001, 'relative gain ' + up / down)
-    console.log(
-      name,
-      a.order.slice(0, 3).map((m) => m.done),
-    )
+    if(name==='Park Lane')assert.deepEqual(a.order.slice(0,3).map(m=>m.done),[29.747382158562246,30.863851862517937,31.017763030348867])
   })
 }

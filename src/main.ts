@@ -18,6 +18,8 @@ for (const type of ['gesturestart', 'gesturechange']) addEventListener(type, (e)
 
 const splash = document.getElementById('splash')!
 try {
+  await document.fonts.ready
+  await document.fonts.load("italic 900 24px Barlow")
   const { Game } = await import('./view/Game.ts')
   const game = new Game(document.querySelector('#scene')!)
   if (import.meta.env.DEV) Object.assign(window, { game })

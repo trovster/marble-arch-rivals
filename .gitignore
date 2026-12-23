@@ -28,3 +28,5 @@ skills-lock.json
 
 public/assets/startup/
 __pycache__/
+
+brand/*.png

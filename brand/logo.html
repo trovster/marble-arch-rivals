@@ -1,0 +1,31 @@
+<!doctype html>
+<meta charset="UTF-8">
+<style>
+  @font-face{font-family:Barlow;src:url(../node_modules/@fontsource/barlow/files/barlow-latin-900-italic.woff2);font-style:italic;font-weight:900}
+  body{margin:0}
+  text{font:italic 900 164px Barlow;stroke-linejoin:round;text-anchor:middle;paint-order:stroke;letter-spacing:-5px}
+  .big{font-size:314px;letter-spacing:-13px}
+</style>
+<svg width="1200" height="530" viewBox="0 0 1200 530" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <pattern id="checks" patternUnits="userSpaceOnUse" width="70" height="70">
+      <rect width="70" height="70" fill="#fff7da"/>
+      <path d="M0 0h35v35H0zM35 35h35v35H35z" fill="#172135"/>
+    </pattern>
+    <linearGradient id="yellow" x2="0" y2="1">
+      <stop stop-color="#fff396"/><stop offset=".51" stop-color="#ffda38"/><stop offset=".52" stop-color="#ffc427"/><stop offset="1" stop-color="#ffa817"/>
+    </linearGradient>
+    <g id="words"><text x="611" y="179" textLength="1010" lengthAdjust="spacingAndGlyphs">MARBLE ARCH</text><text class="big" x="593" y="418" textLength="835" lengthAdjust="spacingAndGlyphs">RIVALS</text></g>
+  </defs>
+  <g transform="rotate(-4 600 250)">
+    <path d="M92 51H1150L1126 213H1066L1031 464H124L164 215H56Z" fill="#172135" stroke="#fff5d8" stroke-width="19" stroke-linejoin="round"/>
+    <path d="M62 237H327L299 418H23Z M891 237H1173L1134 418H853Z" fill="url(#checks)" stroke="#172135" stroke-width="18" stroke-linejoin="round"/>
+    <path d="M110 220H1070L1021 451H140Z" fill="#172135"/>
+    <use href="#words" stroke="#172135" stroke-width="42" transform="translate(0 22)"/>
+    <use href="#words" stroke="#172135" stroke-width="39"/>
+    <use href="#words" fill="#cc3524" stroke="#cc3524" stroke-width="5" transform="translate(-4 13)"/>
+    <text x="611" y="179" fill="#fff5d8" textLength="1010" lengthAdjust="spacingAndGlyphs">MARBLE ARCH</text>
+    <text class="big" x="593" y="418" stroke="#fff4b4" stroke-width="6" fill="url(#yellow)" textLength="835" lengthAdjust="spacingAndGlyphs">RIVALS</text>
+  </g>
+</svg>
+<script>document.fonts.ready.then(()=>document.body.className='ready')</script>
