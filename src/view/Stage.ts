@@ -11,7 +11,7 @@ import {
   Euler,
   Quaternion,
 } from 'three'
-import { Track, REAL } from '../sim/Track.ts'
+import { Track } from '../sim/Track.ts'
 import { TRACKS } from '../sim/Tracks.ts'
 import type { Race } from '../sim/Race.ts'
 import { Cameras } from './Cameras.ts'
@@ -74,40 +74,40 @@ export class Stage {
     this.scene.add(this.course.root)
     this.cameras.setup(this.track)
   }
-  atlas() {
+  atlas(icon = false) {
     const scene = new Scene(),
       rack = new Marbles(48)
-    rack.set(Array.from({ length: 18 }, (_, i) => i))
+    rack.set(icon ? [2] : Array.from({ length: 18 }, (_, i) => i)) // Jellied Eel is the icon
     scene.add(rack.mesh)
     rack.poses.forEach((p, i) => {
       p.pos.set((i % 6) - 2.5, 1 - Math.floor(i / 6), 0)
       p.spin.setFromEuler(new Euler(0.15, 0.82, 0.5))
       rack.place(i, 0.485)
     })
-    const c = new OrthographicCamera(-3, 3, 1.5, -1.5, 0.1, 101)
+    const c = icon
+      ? new OrthographicCamera(-3.05, -1.95, 1.55, 0.45, 0.1, 101)
+      : new OrthographicCamera(-3, 3, 1.5, -1.5, 0.1, 101)
     c.position.z = 80
     this.renderer.render(scene, c)
   }
-  title(id: number, icon = false) {
+  title(id: number) {
     this.balls.mesh.visible = false
     this.display.mesh.visible = true
     this.scene.background = new Color('#a8201a')
     const { posts, paint, gate, screens } = this.course
     posts.visible = paint.visible = gate.visible = screens.visible = false
-    this.display.set(icon ? [id] : [id, ...[9, 8, 1, 4, 15, 0, 13].filter((i) => i !== id).slice(0, 5)])
+    this.display.set([id, ...[9, 8, 1, 4, 15, 0, 13].filter((i) => i !== id).slice(0, 5)])
   }
-  showcase(icon = false, bottom = 0.55) {
-    this.cameras.hero(icon, bottom)
-    const positions = icon
-      ? [[0.94, 0, 0.181]]
-      : [
-          [1.116, -0.016, 0.121],
-          [0.89, -0.134, 0.06],
-          [0.856, 0.133, 0.064],
-          [0.772, -0.043, 0.06],
-          [0.68, 0.071, 0.052],
-          [0.596, -0.09, 0.05],
-        ]
+  showcase(bottom: number) {
+    this.cameras.hero(bottom)
+    const positions = [
+      [1.116, -0.016, 0.121],
+      [0.89, -0.134, 0.06],
+      [0.856, 0.133, 0.064],
+      [0.772, -0.043, 0.06],
+      [0.68, 0.071, 0.052],
+      [0.596, -0.09, 0.05],
+    ]
     positions.forEach(([s, d, r], i) => {
       const p = this.display.poses[i]
       p.pos.set(...point(this.track, s, d, r * 1.01))
@@ -128,27 +128,20 @@ export class Stage {
     this.cameras.at = 0
   }
   advance(race: Race) {
-    for (const m of race.marbles) if (m.on) this.balls.poses[m.id].prev.set(m.x, m.y, m.z)
+    for (const m of race.marbles) this.balls.poses[m.id].prev.set(m.x, m.y, m.z)
     race.step()
-    for (const m of race.marbles) if (m.on) this.balls.step(m)
+    for (const m of race.marbles) this.balls.step(m)
   }
   play(race: Race, f: number, dt: number) {
     const { cameras, course } = this
     course.gate.rotation.x = -Math.min(1, race.time * 14) * 1.72
-    const leader = race.marbles.reduce((a, b) => (!b.on || (a.on && a.s > b.s) ? a : b))
-    const player = race.marbles[0],
-      focus = cameras.view === 1 || !player.on ? leader : player
+    // Whoever it follows, it stays with them into the tray. The winner is still the leader there.
     if (cameras.view === 2) cameras.overview()
-    else cameras.follow(this.track, focus.s, dt)
+    else cameras.follow(this.track, (cameras.view ? race.standings[0] : race.marbles[cameras.who]).s, dt)
     for (const m of race.marbles) {
       const p = this.balls.poses[m.id]
       p.pos.lerpVectors(p.prev, m, f)
-      const elapsed = race.time - m.done
-      if (!m.on) {
-        const s = m.s + Math.min(0.89, elapsed * Math.hypot(m.vx, m.vz))
-        p.pos.set(...point(this.track, s, m.d, REAL.r))
-      }
-      this.balls.place(m.id, m.on ? REAL.r : REAL.r * Math.min(1, Math.max(0, 2 - elapsed * 2)))
+      this.balls.place(m.id)
     }
     this.render(cameras.view === 2 ? 10 : 1.26)
   }

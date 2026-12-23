@@ -17,6 +17,8 @@ export class Race extends World {
   hits: number[]
   ended = false
   ticks = 0
+  /** Ticks since it ended. Nobody waits for ever for a marble to settle. */
+  private after = 0
   private lastMove = 0
   private spots: number[]
   constructor(t: Track, field: number, seed: number) {
@@ -33,7 +35,7 @@ export class Race extends World {
     }
     this.spots = this.marbles.map((m) => m.s)
     this.impact = (a, b, speed) => {
-      if (a.id === 0 && typeof b !== 'string') this.hits[b.id]++
+      if (a.id === 0 && a.on && typeof b !== 'string') this.hits[b.id]++
       this.sound?.(a, b, speed)
     }
   }
@@ -45,8 +47,18 @@ export class Race extends World {
   get standings() {
     return this.order.concat(this.marbles.filter((m) => m.on).sort((a, b) => b.s - a.s))
   }
+  /** The race is over, and everyone who finished has come to rest in the tray. */
+  get still() {
+    const resting = (m: Ball) => m.s > this.track.length && Math.hypot(m.vx, m.vy, m.vz) < 0.004
+    return this.ended && (this.after > 10 * this.P.hz || this.order.every(resting))
+  }
   step() {
-    if (this.ended) return
+    // Marbles that are home roll on into the tray. They can't touch anyone who is still racing, so they never change the result.
+    this.move(this.order)
+    if (this.ended) {
+      this.after++
+      return
+    }
     super.step()
     this.ticks++
     const last = this.order.length

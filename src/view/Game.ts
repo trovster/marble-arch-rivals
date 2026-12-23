@@ -35,7 +35,7 @@ export class Game {
   )
   private field = Number(options.get('marbles') ?? read('marbles') ?? 12)
   private ids: number[] = []
-  private icons: HTMLElement[] = []
+  private icons: HTMLButtonElement[] = []
   private muted = read('mute') === '1'
   private sound?: Sound
   private feedback = new Haptics(el('surface'))
@@ -50,12 +50,12 @@ export class Game {
   private touch = matchMedia('(pointer:coarse)').matches || options.has('touch')
   private previousOrder = ''
   private hudKey = ''
-  private art = options.has('icon') || options.has('card')
+  private art = options.has('card')
   race!: Race
   constructor(canvas: HTMLCanvasElement) {
     const stage = (this.stage = new Stage(canvas))
-    if (import.meta.env.DEV && options.has('atlas')) {
-      stage.atlas()
+    if (import.meta.env.DEV && (options.has('atlas') || options.has('icon'))) {
+      stage.atlas(options.has('icon'))
       return
     }
     if (!fields.includes(this.field)) this.field = 12
@@ -93,7 +93,10 @@ export class Game {
     }
     el('leave').onclick = el('change').onclick = () => this.home()
     el('resume').onclick = el('stop').onclick = () => this.pause()
-    el('camera').onclick = () => this.cycle()
+    el('views')
+      .querySelectorAll('button')
+      .forEach((b, i) => (b.onclick = () => this.look(i)))
+    el('photo').onclick = () => this.photo()
     el('mute').onclick = () => this.toggle()
     el('skip').onclick = () => {
       if (this.state === 'race' && !this.race.marbles[0].on) this.skip()
@@ -102,7 +105,7 @@ export class Game {
     const surface = el('surface')
     surface.onpointerdown = (e) => {
       if (e.pointerType === 'touch') this.touch = true
-      if (this.state === 'title') {
+      if (this.state === 'title' || this.state === 'race') {
         this.drag = { id: e.pointerId, x: e.clientX, y: e.clientY }
         surface.setPointerCapture(e.pointerId)
       }
@@ -110,23 +113,27 @@ export class Game {
     surface.onpointermove = (e) => {
       const d = this.drag
       if (d && e.pointerId === d.id) {
-        const q = new Quaternion().setFromEuler(new Euler((e.clientY - d.y) * 0.018, (d.x - e.clientX) * 0.018, 0))
-        stage.turn.premultiply(q).normalize()
+        if (this.state === 'race') stage.cameras.turn += (d.x - e.clientX) * 0.007
+        else {
+          const q = new Quaternion().setFromEuler(new Euler((e.clientY - d.y) * 0.018, (d.x - e.clientX) * 0.018, 0))
+          stage.turn.premultiply(q).normalize()
+        }
         d.x = e.clientX
         d.y = e.clientY
         this.dirty = true
       }
     }
-    surface.onpointerup = () => {
-      this.drag = undefined
-      this.cycle()
-    }
-    surface.onpointercancel = () => {
+    surface.onpointerup = surface.onpointercancel = () => {
       this.drag = undefined
     }
 
     addEventListener('keydown', (e) => {
-      if (e.repeat || e.altKey || e.ctrlKey || e.metaKey) return
+      const side = ['ArrowRight', 'ArrowLeft'].indexOf(e.key)
+      if ((e.repeat && side < 0) || e.altKey || e.ctrlKey || e.metaKey) return
+      if (side >= 0) {
+        if (this.state === 'race') stage.cameras.turn += side ? -0.1 : 0.1
+        return
+      }
       switch (e.key.toLowerCase()) {
         case 'p':
         case 'escape':
@@ -136,7 +143,12 @@ export class Game {
           this.toggle()
           break
         case 'c':
-          this.cycle()
+          this.photo()
+          break
+        case '1':
+        case '2':
+        case '3':
+          this.look(Number(e.key) - 1)
           break
         default:
           return
@@ -164,6 +176,8 @@ export class Game {
     el('app').dataset.state = state
     for (const id of ['title', 'results', 'pause']) el(id).hidden = state !== id
     el('hud').hidden = el('stop').hidden = state !== 'race'
+    el('photo').hidden = state !== 'race' && state !== 'pause'
+    this.drag = undefined
     if (state !== 'race') {
       this.sound?.roll()
       if (navigator.userActivation?.hasBeenActive) this.feedback.stop()
@@ -194,7 +208,6 @@ export class Game {
   }
   private home() {
     this.screen('title')
-    this.drag = undefined
     this.showTrack()
     this.showField()
   }
@@ -232,7 +245,7 @@ export class Game {
     el('tray')
       .querySelectorAll('button')
       .forEach((b, i) => b.setAttribute('aria-pressed', String(i === this.chosen)))
-    this.stage.title(this.chosen, options.has('icon'))
+    this.stage.title(this.chosen)
     this.dirty = true
   }
   private start(preview = false) {
@@ -244,17 +257,28 @@ export class Game {
     const race = (this.race = new Race(stage.track, this.field, seed))
     stage.begin(this.ids, race)
     const view = views.findIndex((v) => v.toLowerCase() === options.get('camera'))
-    stage.cameras.view = view >= 0 ? view : motion.matches ? 2 : 0
-    this.icons = this.ids.map(chip)
+    this.icons = this.ids.map((marble, id) => {
+      const button = document.createElement('button')
+      button.append(chip(marble))
+      button.title = marbles[marble][0]
+      button.setAttribute('aria-label', 'Follow ' + marbles[marble][0])
+      // On the way down as well, because an overtake can move it before the click.
+      button.onclick = button.onpointerdown = () => this.look(0, id)
+      this.feedback.button(button)
+      return button
+    })
     this.icons[0].classList.add('mine')
+    el('order').replaceChildren(...this.icons)
     el('order').style.setProperty('--count', String(this.field))
-    this.previousOrder = ''
+    el('order').style.setProperty('--across', String(this.field > 12 ? this.field / 2 : this.field))
+    this.previousOrder = this.hudKey = ''
     this.screen('race')
+    this.look(view >= 0 ? view : motion.matches ? 2 : 0)
     this.countdown = preview && options.has('at') ? 0 : 3
     this.owed = 0
     this.last = performance.now()
     const at = Math.max(0, Math.min(90, Number(options.get('at')) || 0))
-    while (preview && !race.ended && race.time < at) stage.advance(race)
+    while (preview && !race.still && race.time < at) stage.advance(race)
     race.sound = (a, b, v) => {
       this.sound?.impact(a, b, v)
       if (a.id === 0 && v > 0.2 && navigator.userActivation?.hasBeenActive)
@@ -263,7 +287,7 @@ export class Game {
     if (this.countdown) this.sound?.beep(3)
     this.signal()
     this.hud()
-    if (race.ended) this.finish()
+    if (race.still) this.finish()
   }
   private signal() {
     const n = Math.ceil(this.countdown),
@@ -273,19 +297,30 @@ export class Game {
       ? '<small>Gate ' + ((slot % 6) + 1) + ' · Row ' + (1 + Math.floor(slot / 6)) + '</small>' + n
       : ''
   }
-  private cycle() {
+  /** Changes the camera, and straightens it. In the first view, `who` is the marble to follow: 0 is yours. */
+  private look(view: number, who = 0) {
     if (this.state !== 'race') return
     const c = this.stage.cameras
-    c.view = !this.race.marbles[0].on && c.view !== 2 ? 2 : (c.view + 1) % 3
-    c.at = 0
+    // Already there, so only a drag needs undoing. Starting again would make it jump.
+    if (c.view !== view || c.who !== who) c.at = 0
+    c.view = view
+    c.who = who
+    c.turn = 0
     this.hud()
+  }
+  private photo() {
+    if (this.state !== 'race' && this.state !== 'pause') return
+    // Draw the same frame again, because the browser empties the canvas once it has been shown.
+    this.stage.play(this.race, Math.min(1, this.owed), 0)
+    this.stage.renderer.domElement.toBlob((blob) => {
+      if (blob) void save(blob)
+    })
   }
   private pause() {
     if (this.state === 'race') {
       el('raceName').textContent = tracks[this.track] + ' · ' + this.field + ' marbles'
-      el('hint').textContent = this.touch
-        ? 'Tap the track to switch cameras.'
-        : 'C changes camera. M toggles sound. P or Esc resumes.'
+      el('hint').hidden = !this.touch
+      el('keys').hidden = this.touch
       this.screen('pause')
       this.sound?.active(false)
     } else if (this.state === 'pause') {
@@ -296,12 +331,12 @@ export class Game {
   }
   private skip() {
     this.race.sound = undefined
-    while (!this.race.ended) this.race.step()
+    while (!this.race.still) this.stage.advance(this.race)
+    this.stage.cameras.at = 0
     this.finish()
   }
   private finish() {
     this.screen('results')
-    this.stage.cameras.view = 2
     const race = this.race,
       order = race.standings,
       rival = race.rival
@@ -329,34 +364,38 @@ export class Game {
   }
   private hud() {
     const race = this.race,
-      player = race.marbles[0],
+      { view, who } = this.stage.cameras,
+      shown = race.marbles[who],
       order = race.standings
     const signature = order.map((m) => m.id).join(',')
     if (signature !== this.previousOrder) {
-      el('order').replaceChildren(...order.map((m) => this.icons[m.id]))
+      order.forEach((m, i) => (this.icons[m.id].style.order = String(i))) // Moving the elements would lose the focus.
       this.previousOrder = signature
     }
-    const key = signature + '-' + this.stage.cameras.view + '-' + player.done + '-' + this.chosen
+    const key = [signature, view, who, race.marbles[0].on, this.chosen].join('-')
     if (this.hudKey === key) return
     this.hudKey = key
-    el('position').textContent = ordinal(order.indexOf(player) + 1)
-    el('following').textContent = marbles[this.chosen][0]
-    el('skip').hidden = player.on
-    el('marker').hidden = !player.on
-    const view = this.stage.cameras.view
-    el('camera').querySelector('span')!.textContent = view === 0 && !player.on ? 'Leader' : views[view]
+    el('position').textContent = ordinal(order.indexOf(shown) + 1)
+    el('following').textContent = el('tag').textContent = marbles[this.ids[who]][0]
+    el('skip').hidden = race.marbles[0].on
+    this.icons.forEach((b, id) => b.setAttribute('aria-pressed', String(!view && id === who)))
+    el('views')
+      .querySelectorAll('button')
+      .forEach((b, i) => b.setAttribute('aria-pressed', String(i === view && !who)))
   }
-  private mark() {
+  /** Puts a label over a marble. */
+  private mark(label: HTMLElement, id: number, shown = true) {
     const { stage } = this,
       canvas = stage.renderer.domElement
-    const p = this.offset.copy(stage.balls.poses[0].pos),
+    const p = this.offset.copy(stage.balls.poses[id].pos),
       c = stage.cameras.camera
     const radius = (REAL.r / (2 * Math.tan((c.fov * Math.PI) / 360) * c.position.distanceTo(p))) * canvas.clientHeight
     p.project(c)
-    const x = (1 + p.x) * canvas.clientWidth * 0.5,
+    const edge = label.offsetWidth / 2 + 6,
+      x = Math.max(edge, Math.min(canvas.clientWidth - edge, (1 + p.x) * canvas.clientWidth * 0.5)),
       y = (1 - p.y) * canvas.clientHeight * 0.5 - radius - 16
-    el('marker').hidden = !this.race.marbles[0].on || p.z > 1 || Math.abs(p.x) > 1 || Math.abs(p.y) > 1
-    el('marker').style.transform = 'translate(' + x + 'px,' + y + 'px)'
+    label.hidden = !shown || p.z > 1 || Math.abs(p.x) > 1 || Math.abs(p.y) > 1
+    label.style.transform = 'translate(' + x + 'px,' + y + 'px)'
   }
   private loop = (now: number) => {
     let dt = Math.min(0.12, Math.max(0, (now - this.last) * 0.001))
@@ -374,23 +413,22 @@ export class Game {
         }
       }
       this.owed += dt * REAL.hz * this.speed
-      while (this.owed >= 1 && !race.ended) {
+      while (this.owed >= 1 && !race.still) {
         stage.advance(race)
         this.owed--
       }
-      this.hud()
-      this.sound?.roll(race.marbles[0])
-      el('time').textContent = clock(race.marbles[0].done || race.time)
       stage.play(race, Math.min(1, this.owed), dt)
-      this.mark()
-      if (race.ended) {
-        this.finish()
-        stage.play(race, 0, 0)
-      }
+      this.hud()
+      const { who } = stage.cameras
+      this.sound?.roll(race.marbles[0])
+      el('time').textContent = clock(race.marbles[who].done || race.time)
+      this.mark(el('marker'), 0)
+      this.mark(el('tag'), who, who > 0)
+      if (race.still) this.finish()
     } else if (this.dirty) {
       if (this.state === 'title') {
         const bottom = el('title').querySelector('.ticket')!.getBoundingClientRect().top
-        stage.showcase(options.has('icon'), bottom / stage.renderer.domElement.clientHeight)
+        stage.showcase(bottom / stage.renderer.domElement.clientHeight)
       } else stage.play(race, Math.min(1, this.owed), 0)
     }
     if (options.has('stats') && dt) {
@@ -401,4 +439,19 @@ export class Game {
     this.dirty = false
     requestAnimationFrame(this.loop)
   }
+}
+
+async function save(blob: Blob) {
+  const file = new File([blob], 'marble-arch-rivals.png', { type: blob.type })
+  // On an iPhone or iPad only the share sheet can save to Photos.
+  if ('standalone' in navigator && navigator.maxTouchPoints > 1 && navigator.canShare?.({ files: [file] })) {
+    try {
+      return await navigator.share({ files: [file] })
+    } catch (error) {
+      if ((error as Error).name === 'AbortError') return
+    }
+  }
+  const url = URL.createObjectURL(file)
+  Object.assign(document.createElement('a'), { href: url, download: file.name }).click()
+  setTimeout(() => URL.revokeObjectURL(url), 10_000)
 }

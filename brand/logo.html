@@ -8,19 +8,20 @@
 </style>
 <svg width="1200" height="530" viewBox="0 0 1200 530" xmlns="http://www.w3.org/2000/svg">
   <defs>
-    <pattern id="checks" patternUnits="userSpaceOnUse" width="70" height="70">
-      <rect width="70" height="70" fill="#fff7da"/>
-      <path d="M0 0h35v35H0zM35 35h35v35H35z" fill="#172135"/>
-    </pattern>
+    <g id="flag">
+      <rect x="-12" y="-12" width="129" height="199" rx="9" fill="#172135"/>
+      <path d="M0 0h35v35H0zM70 0h35v35H70zM35 35h35v35H35zM0 70h35v35H0zM70 70h35v35H70zM35 105h35v35H35zM0 140h35v35H0zM70 140h35v35H70z" fill="#fff7da"/>
+    </g>
     <linearGradient id="yellow" x2="0" y2="1">
       <stop stop-color="#fff396"/><stop offset=".51" stop-color="#ffda38"/><stop offset=".52" stop-color="#ffc427"/><stop offset="1" stop-color="#ffa817"/>
     </linearGradient>
     <g id="words"><text x="611" y="179" textLength="1010" lengthAdjust="spacingAndGlyphs">MARBLE ARCH</text><text class="big" x="593" y="418" textLength="835" lengthAdjust="spacingAndGlyphs">RIVALS</text></g>
   </defs>
   <g transform="rotate(-4 600 250)">
-    <path d="M92 51H1150L1126 213H1066L1031 464H124L164 215H56Z" fill="#172135" stroke="#fff5d8" stroke-width="19" stroke-linejoin="round"/>
-    <path d="M62 237H327L299 418H23Z M891 237H1173L1134 418H853Z" fill="url(#checks)" stroke="#172135" stroke-width="18" stroke-linejoin="round"/>
+    <path d="M92 51H1150L1126 213H1066L1031 464H124L164 213H56Z" fill="#172135" stroke="#172135" stroke-width="19" stroke-linejoin="round"/>
     <path d="M110 220H1070L1021 451H140Z" fill="#172135"/>
+    <use href="#flag" transform="translate(66 240) skewX(-12)"/>
+    <use href="#flag" transform="translate(1070 240) skewX(-12)"/>
     <use href="#words" stroke="#172135" stroke-width="42" transform="translate(0 22)"/>
     <use href="#words" stroke="#172135" stroke-width="39"/>
     <use href="#words" fill="#cc3524" stroke="#cc3524" stroke-width="5" transform="translate(-4 13)"/>

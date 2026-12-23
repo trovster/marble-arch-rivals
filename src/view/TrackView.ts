@@ -1,5 +1,5 @@
 import { DoubleSide, Group, Mesh, MeshPhongMaterial, MeshLambertMaterial } from 'three'
-import type { Track } from '../sim/Track.ts'
+import { TRAY, type Track } from '../sim/Track.ts'
 import { Mesher, ring, type Point } from './Mesher.ts'
 import { arch, masonry, startGate } from './Arch.ts'
 import { stencils, tarmac } from './Paint.ts'
@@ -24,7 +24,8 @@ export function buildTrack(t: Track, clip: string) {
     rubber = new Mesher()
   const navy = '#20293e',
     cream = '#fff4d6',
-    red = '#fa392e'
+    red = '#fa392e',
+    felt = '#a8201a'
   for (let i = 0; i < t.length * 100; i += 5) {
     const s = i / 100,
       end = Math.min(t.length, (i + 5) / 100)
@@ -80,6 +81,23 @@ export function buildTrack(t: Track, clip: string) {
     for (let j = 0; j < 3; j++) {
       const at = (x: number, y: number) => point(t, finish + y * 0.025, -0.2 + x * 0.025, 0.001)
       details.quad(at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1), (i + j) % 2 ? cream : '#171827')
+    }
+  // The tray that catches everyone. Its sides carry on from the kerbs, and the back is high enough to stop the quickest.
+  const c = t.line(t.length),
+    lip = t.height(t.length),
+    heading = Math.atan2(c.tx, -c.tz),
+    under = -TRAY.drop - 0.02
+  const at = (u: number, d: number, h: number): Point => [c.x + c.tx * u + c.nx * d, lip + h, c.z + c.tz * u + c.nz * d]
+  const slab = (u: number, d: number, from: number, to: number, w: number, long: number, top: string, side = navy) =>
+    rails.box(...at(u, d, from), w, to - from, long, [top, side, side], heading)
+  slab(TRAY.long / 2, 0, under, -TRAY.drop, 0.4, TRAY.long, felt)
+  slab(-0.004, 0, under, -0.0005, 0.434, 0.008, navy)
+  slab(TRAY.long + 0.0085, 0, under, 0.105, 0.434, 0.017, cream)
+  for (const side of [-1, 1]) slab(TRAY.long / 2, side * 0.2085, under, t.P.wall, 0.017, TRAY.long, clip)
+  for (let i = 0; i < 16; i++)
+    for (let j = 0; j < 2; j++) {
+      const p = (x: number, y: number) => at(TRAY.long - 0.0005, -0.2 + x * 0.025, 0.045 + y * 0.025)
+      details.quad(p(i, j), p(i + 1, j), p(i + 1, j + 1), p(i, j + 1), (i + j) % 2 ? cream : '#171827')
     }
   const gate = startGate()
   const accents = new Mesh(details.geometry(), new MeshLambertMaterial({ vertexColors: true, side: DoubleSide }))

@@ -1,4 +1,4 @@
-import { G, Track, type Contact, type Parameters } from './Track.ts'
+import { G, TRAY, Track, type Contact, type Parameters } from './Track.ts'
 export type Ball = Contact & {
   id: number
   slot: number
@@ -188,60 +188,95 @@ export class World {
     b.wz -= tz
   }
   step() {
+    this.time += 1 / this.P.hz
+    this.move(this.marbles.filter((m) => m.on))
+  }
+  /** Moves these marbles by one tick. They only touch each other. */
+  protected move(all: Ball[]) {
     const P = this.P,
       dt = 1 / P.hz,
-      all = this.marbles,
       half = P.wide / 2 - P.r
-    this.time += dt
-    for (const m of all)
-      if (m.on) {
-        const v = Math.sqrt(m.vx ** 2 + m.vy ** 2 + m.vz ** 2),
-          drag = 1 - P.air * v * dt
-        m.vx *= drag
-        m.vy = m.vy * drag - G * dt
-        m.vz *= drag
-      }
+    for (const m of all) {
+      const v = Math.sqrt(m.vx ** 2 + m.vy ** 2 + m.vz ** 2),
+        drag = 1 - P.air * v * dt
+      m.vx *= drag
+      m.vy = m.vy * drag - G * dt
+      m.vz *= drag
+    }
     for (let i = 0; i < all.length; i++)
-      if (all[i].on)
-        for (let j = i + 1; j < all.length; j++)
-          if (all[j].on && Math.abs(all[i].s - all[j].s) < 0.2) this.pair(all[i], all[j])
-    for (const m of all)
-      if (m.on) {
-        if (m.gap < 1e-6) this.hit(m, m.nx, m.ny, m.nz, P.floorE, P.mu, P.roll)
-        if (Math.abs(m.d) > half - 1e-6 && m.y - m.h <= this.track.wallHeight(m.s)) {
-          const side = Math.sign(m.d)
-          this.hit(m, -side * m.cx, 0, -side * m.cz, P.wallE, P.wallMu)
-        }
-        for (const b of this.track.bumpers)
-          if (Math.abs(b.s - m.s) < 0.15) {
-            const dx = m.x - b.x,
-              dz = m.z - b.z,
-              l = Math.sqrt(dx * dx + dz * dz),
-              to = b.r + P.r
-            if (l > 0 && l < to && m.y - m.h < 0.118) {
-              if (this.hit(m, dx / l, 0, dz / l, P.rubberE, P.rubberMu) > 0.1) this.bumps++
-              m.x = b.x + (dx / l) * to
-              m.z = b.z + (dz / l) * to
-            }
-          }
-        m.x += m.vx * dt
-        m.y += m.vy * dt
-        m.z += m.vz * dt
-        this.track.under(m)
-        if (Math.abs(m.d) > half && m.y - m.h <= this.track.wallHeight(m.s)) {
-          const by = Math.abs(m.d) - half,
-            side = Math.sign(m.d)
-          m.x -= side * m.cx * by
-          m.z -= side * m.cz * by
-          this.track.under(m)
-          this.high = Math.max(this.high, m.y - m.h - P.r)
-        }
-        if (m.gap < 0) {
-          m.x -= m.nx * m.gap
-          m.y -= m.ny * m.gap
-          m.z -= m.nz * m.gap
-          m.gap = 0
-        }
+      for (let j = i + 1; j < all.length; j++) if (Math.abs(all[i].s - all[j].s) < 0.2) this.pair(all[i], all[j])
+    for (const m of all) {
+      if (m.s > this.track.length) {
+        this.land(m, dt)
+        continue
       }
+      if (m.gap < 1e-6) this.hit(m, m.nx, m.ny, m.nz, P.floorE, P.mu, P.roll)
+      if (Math.abs(m.d) > half - 1e-6 && m.y - m.h <= this.track.wallHeight(m.s)) {
+        const side = Math.sign(m.d)
+        this.hit(m, -side * m.cx, 0, -side * m.cz, P.wallE, P.wallMu)
+      }
+      for (const b of this.track.bumpers)
+        if (Math.abs(b.s - m.s) < 0.15) {
+          const dx = m.x - b.x,
+            dz = m.z - b.z,
+            l = Math.sqrt(dx * dx + dz * dz),
+            to = b.r + P.r
+          if (l > 0 && l < to && m.y - m.h < 0.118) {
+            if (this.hit(m, dx / l, 0, dz / l, P.rubberE, P.rubberMu) > 0.1) this.bumps++
+            m.x = b.x + (dx / l) * to
+            m.z = b.z + (dz / l) * to
+          }
+        }
+      m.x += m.vx * dt
+      m.y += m.vy * dt
+      m.z += m.vz * dt
+      this.track.under(m)
+      if (Math.abs(m.d) > half && m.y - m.h <= this.track.wallHeight(m.s)) {
+        const by = Math.abs(m.d) - half,
+          side = Math.sign(m.d)
+        m.x -= side * m.cx * by
+        m.z -= side * m.cz * by
+        this.track.under(m)
+        this.high = Math.max(this.high, m.y - m.h - P.r)
+      }
+      if (m.gap < 0) {
+        m.x -= m.nx * m.gap
+        m.y -= m.ny * m.gap
+        m.z -= m.nz * m.gap
+        m.gap = 0
+      }
+    }
+  }
+  /** Past the end of the track: over the lip, then between the four walls of the tray. The walls have no top, but nobody gets that high. */
+  private land(m: Ball, dt: number) {
+    const { P, track } = this,
+      { r } = P,
+      c = track.line(track.length),
+      lip = track.height(track.length)
+    m.x += m.vx * dt
+    m.y += m.vy * dt
+    m.z += m.vz * dt
+    const along = () => (m.x - c.x) * c.tx + (m.z - c.z) * c.tz,
+      across = () => (m.x - c.x) * c.nx + (m.z - c.z) * c.nz
+    const push = (nx: number, ny: number, nz: number, by: number, e: number, mu: number, roll = 0) => {
+      if (by <= 0) return
+      m.x += nx * by
+      m.y += ny * by
+      m.z += nz * by
+      this.hit(m, nx, ny, nz, e, mu, roll)
+    }
+    push(0, 1, 0, lip - TRAY.drop + r - m.y, TRAY.feltE, TRAY.feltMu, TRAY.feltRoll)
+    push(-c.tx, 0, -c.tz, along() - TRAY.long + r, TRAY.wallE, P.wallMu)
+    const side = Math.sign(across())
+    push(-side * c.nx, 0, -side * c.nz, Math.abs(across()) - P.wide / 2 + r, TRAY.wallE, P.wallMu)
+    // The nearest point of the lip, or of the wall below it.
+    const u = along(),
+      up = Math.max(0, m.y - lip),
+      l = Math.sqrt(u * u + up * up)
+    if (u > 0 && l > 0) push((c.tx * u) / l, up / l, (c.tz * u) / l, r - l, P.floorE, P.mu)
+    m.s = track.length + along()
+    m.d = across()
+    m.h = lip - TRAY.drop
+    m.gap = 1 // so that a marble which bounces back up isn't still touching where it left
   }
 }

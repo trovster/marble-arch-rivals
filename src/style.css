@@ -52,7 +52,9 @@ body {
 p,
 h1,
 h2,
-ol {
+ol,
+dl,
+dd {
   margin: 0;
   padding: 0;
 }
@@ -93,8 +95,9 @@ strong,
 .primary,
 .track b,
 #field button,
+#views button,
 #signal,
-#marker,
+.marker,
 header p {
   font:
     italic 900 20px/1 Barlow,
@@ -102,7 +105,7 @@ header p {
 }
 h2,
 .primary,
-#marker,
+.marker,
 small {
   text-transform: uppercase;
 }
@@ -114,7 +117,7 @@ nav {
   gap: 10px;
 }
 nav button,
-#camera,
+#views,
 #skip,
 .place,
 #order {
@@ -228,6 +231,11 @@ header p {
   }
   #tray button:hover .ball {
     scale: 1.09;
+  }
+  .secondary:hover {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 4px;
   }
 }
 .circuit {
@@ -365,7 +373,13 @@ time {
   white-space: nowrap;
   -webkit-text-stroke: 0;
 }
-#marker {
+#surface {
+  cursor: grab;
+}
+#surface:active {
+  cursor: grabbing;
+}
+.marker {
   position: absolute;
   left: 0;
   top: 0;
@@ -378,8 +392,8 @@ time {
   translate: -50% -100%;
   filter: drop-shadow(0 2px 1px #18162a69);
 }
-#marker:before,
-#marker:after {
+.marker:before,
+.marker:after {
   content: '';
   position: absolute;
   bottom: -13px;
@@ -389,20 +403,38 @@ time {
   border-bottom: 0;
   border-top: 12px solid var(--ink);
 }
-#marker:after {
+.marker:after {
   bottom: -10px;
   border-top-color: var(--gold);
 }
-#camera,
-#skip {
+#tag {
+  background: var(--cream);
+  white-space: nowrap;
+}
+#tag:after {
+  border-top-color: var(--cream);
+}
+#views {
   position: absolute;
   right: var(--r);
   bottom: var(--b);
-  gap: 8px;
-  padding: 0 16px;
+  display: flex;
+  overflow: hidden;
+  pointer-events: auto;
+}
+#views button {
+  padding: 0 13px;
+  font-size: 17px;
+}
+#views button[aria-pressed='true'] {
+  background: var(--gold);
+  color: var(--ink);
 }
 #skip {
-  bottom: auto;
+  position: absolute;
+  right: var(--r);
+  gap: 8px;
+  padding: 0 16px;
   top: calc(var(--t) + 56px);
   color: var(--ink);
   background: var(--gold);
@@ -416,16 +448,32 @@ time {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: min(calc(100% - var(--l) - var(--r) - 132px), calc(28px + var(--count) * 34px));
+  width: min(calc(100% - var(--l) - var(--r) - 222px), calc(28px + var(--count) * 34px));
   padding: 0 12px;
 }
-#order .ball {
+#order button {
   width: calc(100% / var(--count));
-  max-width: 32px;
+  max-width: 34px;
+  min-width: 0;
+  height: 100%;
+  min-height: 0;
+  overflow: visible;
 }
-#order .mine {
+#order .ball {
+  width: 94%;
+}
+#order .mine .ball {
   box-shadow: 0 0 0 2px var(--gold);
+}
+#order [aria-pressed='true'] {
   z-index: 1;
+}
+#order [aria-pressed='true'] .ball {
+  scale: 1.22;
+  box-shadow: 0 0 0 2px var(--cream);
+}
+#order .mine[aria-pressed='true'] .ball {
+  box-shadow: 0 0 0 2px var(--gold);
 }
 .overlay {
   display: grid;
@@ -450,6 +498,35 @@ time {
 #hint {
   font-size: 16px;
   line-height: 1.6;
+}
+#keys {
+  border-bottom: 2px dashed #d0ba98;
+}
+#keys div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 7px 2px;
+  border-top: 2px dashed #d0ba98;
+}
+kbd {
+  display: inline-block;
+  min-width: 1.9em;
+  padding: 2px 0.5em;
+  border: 2px solid var(--ink);
+  border-bottom-width: 4px;
+  border-radius: 7px;
+  background: #fffaf0;
+  font: inherit;
+  text-align: center;
+}
+kbd svg {
+  width: 14px;
+  height: 14px;
+  vertical-align: -1px;
+}
+.left {
+  rotate: 180deg;
 }
 #results .ticket {
   width: min(100%, 450px);
@@ -636,6 +713,14 @@ time {
   #pause .ticket {
     gap: 6px;
   }
+  #pause .ticket:has(#keys:not([hidden])) {
+    width: min(100%, 600px);
+  }
+  #keys {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 22px;
+  }
 }
 @container (max-height:420px) and (min-aspect-ratio:95/100) {
   header {
@@ -663,13 +748,19 @@ time {
   #order {
     width: calc(100% - var(--l) - var(--r));
     bottom: calc(var(--b) + 55px);
-    padding: 0 7px;
+    padding: 2px 7px;
+    height: auto;
+    flex-wrap: wrap;
+  }
+  #order button {
+    width: calc(100% / var(--across));
+    max-width: 40px;
     height: 36px;
   }
   #order .ball {
-    max-width: 26px;
+    max-width: 28px;
   }
-  #camera {
+  #views {
     left: 50%;
     right: auto;
     translate: -50%;
@@ -686,6 +777,12 @@ time {
   }
 }
 @container (max-width:359px) {
+  .place {
+    top: calc(var(--t) + 54px);
+  }
+  #skip {
+    top: calc(var(--t) + 112px);
+  }
   #title .ticket {
     padding: 7px;
     gap: 4px;
@@ -765,9 +862,12 @@ time {
   #order {
     bottom: var(--b);
     left: var(--l);
-    width: calc(100% - var(--l) - var(--r) - 126px);
+    width: calc(100% - var(--l) - var(--r) - 216px);
   }
-  #camera {
+  #order button {
+    width: calc(100% / var(--count));
+  }
+  #views {
     left: auto;
     right: var(--r);
     translate: 0;

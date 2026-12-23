@@ -113,7 +113,7 @@
       </svg>
       <main id="title">
         <header>
-          <h1><img width="1153" height="503" alt="Marble Arch Rivals" src="%BASE_URL%assets/ui/logo.webp"></h1>
+          <h1><img width="1157" height="503" alt="Marble Arch Rivals" src="%BASE_URL%assets/ui/logo.webp"></h1>
           <p>Pick a side. Let it roll.</p>
         </header>
         <section class="ticket" aria-label="Race setup">
@@ -134,16 +134,23 @@
       <aside id="hud" hidden>
         <div class="place"><strong id="position"></strong><div><b id="following"></b><time id="time"></time></div></div>
         <div id="signal" role="status"></div>
-        <div id="marker" aria-hidden="true">You</div>
-        <div id="order" aria-label="Running order"></div>
-        <button id="camera" aria-label="Change camera"><svg aria-hidden="true"><use href="#i-camera"/></svg><span></span></button>
+        <div id="marker" class="marker" aria-hidden="true">You</div>
+        <div id="tag" class="marker" aria-hidden="true" hidden></div>
+        <div id="order" role="group" aria-label="Running order"></div>
+        <div id="views" role="group" aria-label="Camera"><button>You</button><button>Leader</button><button>Track</button></div>
         <button id="skip" hidden>Results <svg aria-hidden="true"><use href="#i-arrow"/></svg></button>
       </aside>
       <section id="pause" class="overlay" aria-label="Race paused" hidden>
         <div class="ticket">
           <h2>Paused</h2>
           <p id="raceName"></p>
-          <p id="hint">Tap the track to change camera.</p>
+          <p id="hint">Drag the track to look around. Tap a marble in the running order to follow it.</p>
+          <dl id="keys">
+            <div><dt>You, leader, track</dt><dd><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd></dd></div>
+            <div><dt>Look around</dt><dd><kbd><svg class="left" role="img" aria-label="Left"><use href="#i-arrow"/></svg></kbd> <kbd><svg role="img" aria-label="Right"><use href="#i-arrow"/></svg></kbd> or drag</dd></div>
+            <div><dt>Photo, sound</dt><dd><kbd>C</kbd> <kbd>M</kbd></dd></div>
+            <div><dt>Pause, resume</dt><dd><kbd>P</kbd> or <kbd>Esc</kbd></dd></div>
+          </dl>
           <button class="primary" id="resume">Resume</button>
           <button class="secondary" id="leave">Leave race</button>
         </div>
@@ -163,11 +170,12 @@
         </div>
       </section>
       <nav aria-label="Game">
+        <button id="photo" hidden aria-label="Take a photo"><svg aria-hidden="true"><use href="#i-camera"/></svg></button>
         <button id="stop" hidden aria-label="Pause"><svg aria-hidden="true"><use href="#i-pause"/></svg></button>
         <button id="mute" aria-label="Mute" aria-pressed="false"><svg aria-hidden="true"><use href="#i-on"/></svg></button>
       </nav>
       <output id="stats" hidden></output>
-      <div id="splash" role="status"><img width="1153" height="503" src="%BASE_URL%assets/ui/logo.webp" alt="Marble Arch Rivals"></div>
+      <div id="splash" role="status"><img width="1157" height="503" src="%BASE_URL%assets/ui/logo.webp" alt="Marble Arch Rivals"></div>
     </div>
     <script type="module" src="/src/main.ts"></script>
   </body>

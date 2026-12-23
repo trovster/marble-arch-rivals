@@ -20,6 +20,9 @@ export const REAL = {
   dish: 0,
 }
 
+/** The box that catches everyone after the end of the track. It is as wide as the track, and deep enough that nobody blocks the way in. */
+export const TRAY = { long: 0.42, drop: 0.07, wallE: 0.4, feltE: 0.15, feltMu: 0.5, feltRoll: 0.03 }
+
 export const random = (seed: number) => () => {
   seed = (seed + 0x6d2b79f5) | 0
   let t = Math.imul(seed ^ (seed >>> 15), 1 | seed)

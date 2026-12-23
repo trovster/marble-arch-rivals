@@ -103,7 +103,7 @@ try {
     ['icon', 1024, 1024],
     ['card', 1200, 630],
   ]) {
-    await open(URL_ + '?' + mode, w, h, mode === 'card' ? 2 : 1, mode === 'atlas')
+    await open(URL_ + '?' + mode, w, h, mode === 'card' ? 2 : 1, mode !== 'card')
     await until("!!window.game && !!document.querySelector('#splash.done')", 'Run the dev server first')
     await run(`document.querySelectorAll('#app > :not(#surface)').forEach(el=>el.hidden=true)
       document.getElementById('splash').remove()
@@ -142,13 +142,14 @@ try {
   ]) {
     magick(
       'brand/icon.png',
+      '-background',
+      '#172135',
+      '-flatten',
       '-resize',
       size + 'x' + size,
       '-alpha',
       'off',
       '-strip',
-      '-colors',
-      '256',
       'public/assets/ui/' + name + '.png',
     )
   }
