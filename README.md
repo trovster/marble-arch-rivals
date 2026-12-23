@@ -1,3 +1,3 @@
 # Marble Arch Rivals
 
-> **No steering. One grudge.**
+> **Pick a side. Let it roll.**
