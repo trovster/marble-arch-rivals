@@ -1,4 +1,4 @@
-![Marble Arch Rivals. Pick a side. Let it roll.](public/assets/img/og-image.jpg)
+![Marble Arch Rivals: Pick a side. Let it roll.](public/assets/img/og-image.jpg)
 
 # Marble Arch Rivals
 
