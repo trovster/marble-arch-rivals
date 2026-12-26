@@ -4,7 +4,9 @@
 
 > **Pick a side. Let it roll.**
 
-[Play Marble Arch Rivals](https://trovster.github.io/marble-arch-rivals/)
+[![Play Marble Arch Rivals](play-the-game.svg)](https://trovster.github.io/marble-arch-rivals/)
+<br>
+[Find out more](https://games.trovster.com/marble-arch-rivals/)
 
 Back a glass marble and watch it race down a London circuit. The gate draw is random. From the moment the bar drops, gravity, friction and collisions decide the order. Every marble has the same size, mass and grip.
 
